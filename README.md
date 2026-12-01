@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PayFlow — Digital Wallet Demo Application
 
 A complete, staged demo digital wallet application built with **Java 17 + Spring Boot 3.3** (backend) and **React 18 + Vite** (frontend). It uses an embedded H2 database (PostgreSQL compatibility mode) by default and includes a Docker Compose profile for PostgreSQL 16. The backend requires a JWT signing secret from the environment.
@@ -141,3 +142,6 @@ npm run dev
 - Open `http://localhost:5173` in your browser.
 - Click **Arjun Kumar (`WLT-1001`)** on the login screen to test immediately, send money to **Priya Nair (`WLT-1002`)**, then sign out and log in as Priya to verify the incoming credit and updated balance.
 - By default, the frontend uses `/api` and Vite proxies requests to `http://localhost:8080`. To use another API host, set `VITE_API_BASE_URL` to its API base URL (for example, `https://api.example.com/api`), or set `VITE_API_PROXY_TARGET` to change the Vite proxy target (for example, `http://localhost:8081`).
+=======
+# paywallet
+>>>>>>> ddc18600fcebb7f38287ca69fb590fd278fa76a0
