@@ -101,7 +101,7 @@ digital-wallet-demo/
 - *(Optional)* **Docker** if you want to run PostgreSQL instead of the default in-memory H2 database
 
 ### 1. Start the Backend (H2 Mode)
-Set a unique JWT signing secret in your environment before starting the backend.
+Set a unique JWT signing secret in your environment before starting the backend. SMTP settings are loaded from `backend/.env` when running from the backend directory; that file is ignored by Git.
 
 PowerShell:
 ```powershell

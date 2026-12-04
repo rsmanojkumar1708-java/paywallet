@@ -25,13 +25,16 @@ public class WalletService {
     private final WalletRepository walletRepository;
     private final TransactionRepository transactionRepository;
     private final BeneficiaryRepository beneficiaryRepository;
+    private final EmailService emailService;
 
     public WalletService(WalletRepository walletRepository,
                          TransactionRepository transactionRepository,
-                         BeneficiaryRepository beneficiaryRepository) {
+                         BeneficiaryRepository beneficiaryRepository,
+                         EmailService emailService) {
         this.walletRepository = walletRepository;
         this.transactionRepository = transactionRepository;
         this.beneficiaryRepository = beneficiaryRepository;
+        this.emailService = emailService;
     }
 
     @Transactional(readOnly = true)
@@ -116,6 +119,12 @@ public class WalletService {
         Transaction tx = transactionRepository.save(new Transaction(
                 refId, wallet, null, TransactionType.TOP_UP, amount, newBalance, desc
         ));
+        emailService.sendTransactionNotification(
+                wallet.getUser().getEmail(),
+                "Wallet top-up successful",
+                "Your wallet was credited with " + wallet.getCurrency() + " " + amount
+                        + ". New balance: " + wallet.getCurrency() + " " + newBalance + "."
+        );
         return toTransactionResponse(tx);
     }
 
@@ -148,6 +157,12 @@ public class WalletService {
         Transaction tx = transactionRepository.save(new Transaction(
                 refId, wallet, null, TransactionType.WITHDRAWAL, amount, newBalance, desc
         ));
+        emailService.sendTransactionNotification(
+                wallet.getUser().getEmail(),
+                "Wallet withdrawal successful",
+                "Your wallet was debited by " + wallet.getCurrency() + " " + amount
+                        + ". New balance: " + wallet.getCurrency() + " " + newBalance + "."
+        );
         return toTransactionResponse(tx);
     }
 
@@ -203,6 +218,21 @@ public class WalletService {
         transactionRepository.save(new Transaction(
                 creditRef, receiver, sender, TransactionType.TRANSFER_IN, amount, receiverNewBalance, note
         ));
+
+        emailService.sendTransactionNotification(
+                sender.getUser().getEmail(),
+                "Wallet transfer sent",
+                "You sent " + sender.getCurrency() + " " + amount + " to "
+                        + receiver.getUser().getFullName() + " (" + receiver.getWalletNumber() + "). "
+                        + "New balance: " + sender.getCurrency() + " " + senderNewBalance + "."
+        );
+        emailService.sendTransactionNotification(
+                receiver.getUser().getEmail(),
+                "Wallet transfer received",
+                "You received " + receiver.getCurrency() + " " + amount + " from "
+                        + sender.getUser().getFullName() + " (" + sender.getWalletNumber() + "). "
+                        + "New balance: " + receiver.getCurrency() + " " + receiverNewBalance + "."
+        );
 
         return toTransactionResponse(debitTx);
     }
