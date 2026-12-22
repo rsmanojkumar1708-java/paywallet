@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>com.wallet</groupId>
-    <artifactId>digital-wallet-demo</artifactId>
+    <artifactId>kerala-trip-planner</artifactId>
     <version>1.0.0</version>
-    <name>digital-wallet-demo</name>
-    <description>Demo Digital Wallet Backend with Spring Boot 3</description>
+    <name>kerala-trip-planner</name>
+    <description>Kerala trip planner with expense splitting and Gemini/OpenAI chat</description>
 
     <properties>
         <java.version>17</java.version>
@@ -37,6 +37,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
+            <version>1.24.1</version>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-google-ai-gemini</artifactId>
+            <version>1.24.1</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.security</groupId>

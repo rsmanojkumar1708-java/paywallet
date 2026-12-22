@@ -1,0 +1,29 @@
+server:
+  port: ${PORT:18083}
+
+spring:
+  application:
+    name: volt-showroom
+  datasource:
+    url: jdbc:h2:file:./data/volt-showroom;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  sql:
+    init:
+      mode: always
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+app:
+  admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:}
+  session:
+    lifetime-hours: 12

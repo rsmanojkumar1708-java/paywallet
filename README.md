@@ -1,147 +1,115 @@
-<<<<<<< HEAD
-# PayFlow — Digital Wallet Demo Application
+# Kerala Compass
 
-A complete, staged demo digital wallet application built with **Java 17 + Spring Boot 3.3** (backend) and **React 18 + Vite** (frontend). It uses an embedded H2 database (PostgreSQL compatibility mode) by default and includes a Docker Compose profile for PostgreSQL 16. The backend requires a JWT signing secret from the environment.
+Kerala Compass is a shared trip planner for groups of friends, built with Java 17, Spring Boot, React, and Vite. Create a trip, get Kerala itinerary ideas, track group expenses, and see an exact-to-the-cent settle-up breakdown.
 
----
+## Features
 
-## Stage 1: Project Structure & Database Schema
+- Email/password sign-up and sign-in; passwords are stored as BCrypt hashes.
+- Session tokens are held in HttpOnly cookies and are never exposed to frontend JavaScript.
+- Shared-trip dashboard, expense tracking, and suggested settlements.
+- Kerala travel chatbot using Gemini when `GEMINI_API_KEY` is configured, otherwise OpenAI when `OPENAI_API_KEY` is configured.
+- The default Gemini model is configured in `backend/src/main/resources/application.yml`.
 
-```text
-digital-wallet-demo/
-├── README.md
-├── docker-compose.yml              # Optional PostgreSQL 16 local container
-├── database/
-│   ├── schema.sql                  # Core tables: users, wallets, transactions
-│   └── seed.sql                    # Standalone PostgreSQL reference seed
-├── backend/                        # Java 17 + Spring Boot 3.3 (Maven)
-│   ├── pom.xml
-│   └── src/main/
-│       ├── resources/
-│       │   ├── application.yml     # Default H2 (PostgreSQL mode) + postgres profile
-│       │   └── schema.sql
-│       └── java/com/wallet/demo/
-│           ├── DigitalWalletApplication.java
-│           ├── config/
-│           │   ├── CorsConfig.java
-│           │   └── DataSeeder.java
-│           ├── controller/
-│           │   ├── AuthController.java
-│           │   └── WalletController.java
-│           ├── dto/                # Java 17 records for requests & responses
-│           ├── exception/          # WalletException + GlobalExceptionHandler
-│           ├── model/              # JPA entities (User, Wallet, Transaction)
-│           ├── repository/         # Spring Data JPA + PESSIMISTIC_WRITE lock
-│           ├── security/           # Stateless HS256 JWT TokenService
-│           └── service/            # AuthService + @Transactional WalletService
-└── frontend/                       # React 18 + Vite
-    ├── package.json
-    ├── vite.config.js              # Proxies /api -> http://localhost:8080
-    ├── index.html
-    └── src/
-        ├── main.jsx
-        ├── App.jsx
-        ├── index.css
-        ├── api/walletApi.js
-        └── components/
-            ├── AuthScreen.jsx
-            ├── BalanceCard.jsx
-            ├── ActionModal.jsx
-            └── TransactionList.jsx
-```
+**Shared access is intentional:** every signed-in account can view every trip and add or remove expenses on any trip. There is no private-per-user trip data. Do not enter sensitive personal or payment information. Registration is open and does not currently verify email addresses.
 
-### Database Schema Highlights (`database/schema.sql`)
-- **`users`**: Stores account credentials (`password_hash` via BCrypt) and profile info.
-- **`wallets`**: One-to-one with `users`, enforces `balance >= 0` at the database level using `NUMERIC(19, 2)` and includes an optimistic locking `version` column.
-- **`transactions`**: Immutable double-entry ledger storing `reference_id` (unique idempotency key), `type` (`TOP_UP`, `WITHDRAWAL`, `TRANSFER_OUT`, `TRANSFER_IN`), `amount`, `balance_after`, and `counterparty_wallet_id`.
+Chat suggestions are estimates, not live travel information. Confirm prices, opening hours, transport schedules, and availability with official providers before booking.
 
----
+## Requirements
 
-## Stage 2: Backend Architecture & REST API
+- Java 17+ and Maven 3.9+
+- Node.js 18+ and npm 9+
+- A Gemini API key to use the chatbot (or an OpenAI API key)
 
-### Key Engineering Practices Included
-- **Deadlock-Free Pessimistic Locking**: `WalletService.transfer()` locks sender and recipient wallet rows (`SELECT ... FOR UPDATE`) in deterministic ascending ID order inside a `@Transactional` boundary.
-- **Idempotency**: Top-ups, withdrawals, and transfers accept an `idempotencyKey` mapped to the unique `reference_id` column so accidental double-clicks do not double-charge.
-- **Exact Decimal Arithmetic**: Uses `BigDecimal` with `NUMERIC(19, 2)` across entities, DTOs, and database columns.
-- **Pre-Seeded Demo Accounts** (password for all: `demo123`):
-  - `arjun@demo.com` — Wallet `WLT-1001` (₹24,500.00)
-  - `priya@demo.com` — Wallet `WLT-1002` (₹18,250.00)
-  - `karthik@demo.com` — Wallet `WLT-1003` (₹9,600.00)
+## Run locally
 
-### API Endpoints
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register a new user & create wallet with ₹1,000 welcome bonus |
-| `POST` | `/api/auth/login` | Public | Authenticate and receive HS256 JWT |
-| `GET` | `/api/wallet/me` | Bearer | Fetch current user's wallet balance & metadata |
-| `GET` | `/api/wallet/transactions` | Bearer | Fetch chronological ledger history |
-| `GET` | `/api/wallet/recipients` | Bearer | List other demo wallets for quick transfers |
-| `GET` | `/api/wallet/beneficiaries` | Bearer | List the current user's saved beneficiaries |
-| `POST` | `/api/wallet/beneficiaries` | Bearer | Save a beneficiary (`{ name, walletNumber }`) |
-| `POST` | `/api/wallet/topup` | Bearer | Add funds (`{ amount, description, idempotencyKey }`) |
-| `POST` | `/api/wallet/withdraw` | Bearer | Withdraw funds (`{ amount, description, idempotencyKey }`) |
-| `POST` | `/api/wallet/transfer` | Bearer | Peer-to-peer transfer (`{ recipientWalletNumber, amount, note, idempotencyKey }`) |
+1. Configure a chat provider key in PowerShell:
 
----
+   ```powershell
+   $env:GEMINI_API_KEY = "your-gemini-api-key"
+   ```
 
-## Stage 3: React Frontend
+   Or store `GEMINI_API_KEY=...` in the Git-ignored `backend/.env.gemini` file. The backend starts without an AI key, but chat requests return `503 Service Unavailable` until one is configured. Never commit API keys.
 
-- **One-Click Demo Login & Registration** (`AuthScreen.jsx`)
-- **Wallet Balance Card** (`BalanceCard.jsx`) with INR formatting and copyable Wallet ID
-- **Action Modal** (`ActionModal.jsx`) supporting Add Money, Send Money (with recipient quick picks and saved beneficiaries), and Withdraw
-- **Filterable Ledger** (`TransactionList.jsx`) with All / Money In / Money Out filters and running `balanceAfter`
+2. Start the backend with the default in-memory H2 database:
 
----
+   ```powershell
+   $env:SERVER_PORT = "18082"
+   cd backend
+   mvn spring-boot:run
+   ```
 
-## Stage 4: Local Setup Instructions
+   The API is at `http://localhost:18082`. H2 data is reset when the backend stops.
 
-### Prerequisites
-- **Java 17+** and **Maven 3.9+**
-- **Node.js 18+** and **npm 9+**
-- *(Optional)* **Docker** if you want to run PostgreSQL instead of the default in-memory H2 database
+3. In a second terminal, start the frontend:
 
-### 1. Start the Backend (H2 Mode)
-Set a unique JWT signing secret in your environment before starting the backend. SMTP settings are loaded from `backend/.env` when running from the backend directory; that file is ignored by Git.
+   ```powershell
+   $env:VITE_API_PROXY_TARGET = "http://localhost:18082"
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-PowerShell:
+   Open `http://localhost:5173`, create an account with a password of at least 12 characters, and create or open a shared trip.
+
+For persistent local PostgreSQL storage, configure `WALLET_DB_PASSWORD`, start the included database, then run the backend with the `postgres` profile:
+
 ```powershell
-$secretBytes = New-Object byte[] 32
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($secretBytes)
-$env:WALLET_JWT_SECRET = [Convert]::ToBase64String($secretBytes)
-$rng.Dispose()
-```
-
-macOS/Linux:
-```bash
-export WALLET_JWT_SECRET="$(openssl rand -base64 32)"
-```
-
-```bash
-cd backend
-mvn spring-boot:run
-```
-- API runs at `http://localhost:8080`
-- H2 Console available at `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:mem:walletdb`, user: `sa`, password: *(empty)*)
-
-*(Optional — PostgreSQL Mode)*:
-```bash
-export WALLET_DB_PASSWORD="choose-a-local-password"
+$env:WALLET_DB_PASSWORD = "choose-a-local-password"
 docker compose up -d
 cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+mvn spring-boot:run "-Dspring-boot.run.profiles=postgres"
 ```
 
-### 2. Start the React Frontend
-In a second terminal:
-```bash
-cd frontend
-npm install
-npm run dev
+## Deploy to Render
+
+The root `render.yaml` provisions a Docker web service and PostgreSQL database. The web service is on Render's free plan; the database uses the smallest persistent paid plan (currently about **$6/month**, subject to provider pricing changes). This avoids Render's free Postgres database, which expires after 30 days.
+
+1. Push this repository to GitHub and connect it in Render using **New → Blueprint**.
+2. Render will prompt for `GEMINI_API_KEY`; enter it in Render, not in this repository or chat. Alternatively, add an `OPENAI_API_KEY` environment variable in Render.
+3. Deploy. The app builds the React frontend into Spring Boot and serves both frontend and API on one HTTPS origin. Render provisions the database URL and a strong JWT signing secret.
+4. Share the generated `onrender.com` URL with your friends. Each friend creates an account; all accounts share the same trip data.
+
+Render's free web service spins down after 15 minutes without traffic and can take about a minute to wake up. For a faster, always-on experience, upgrade the web service to a paid plan. Set `GEMINI_MODEL` in Render if you want to override the model in `application.yml`.
+
+## API
+
+All trip and chat endpoints require a signed-in session. The browser sends the HttpOnly session cookie automatically.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Create an account and sign in |
+| `POST` | `/api/auth/login` | Sign in |
+| `GET` | `/api/auth/me` | Get the current account |
+| `POST` | `/api/auth/logout` | Clear the session cookie |
+| `GET` | `/api/health` | Deployment health check |
+| `POST` | `/api/trips` | Create a shared trip |
+| `GET` | `/api/trips` | List all shared trips |
+| `GET` | `/api/trips/{tripId}` | Read trip details |
+| `POST` | `/api/trips/{tripId}/expenses` | Add an expense |
+| `GET` | `/api/trips/{tripId}/expenses` | List expenses |
+| `DELETE` | `/api/trips/{tripId}/expenses/{expenseId}` | Remove an expense |
+| `GET` | `/api/trips/{tripId}/summary` | Get totals, per-person balances, and suggested settlements |
+| `POST` | `/api/chat` | Send chat history and trip context to the configured model |
+
+Example trip:
+
+```json
+{
+  "name": "Kerala with friends",
+  "originCity": "Bengaluru",
+  "startDate": "2026-12-20",
+  "days": 5,
+  "participants": ["Asha", "Rahul", "Sam"]
+}
 ```
-- Open `http://localhost:5173` in your browser.
-- Click **Arjun Kumar (`WLT-1001`)** on the login screen to test immediately, send money to **Priya Nair (`WLT-1002`)**, then sign out and log in as Priya to verify the incoming credit and updated balance.
-- By default, the frontend uses `/api` and Vite proxies requests to `http://localhost:8080`. To use another API host, set `VITE_API_BASE_URL` to its API base URL (for example, `https://api.example.com/api`), or set `VITE_API_PROXY_TARGET` to change the Vite proxy target (for example, `http://localhost:8081`).
-=======
-# paywallet
->>>>>>> ddc18600fcebb7f38287ca69fb590fd278fa76a0
+
+Expense categories are `TRANSPORT`, `ACCOMMODATION`, `FOOD`, `ACTIVITIES`, and `OTHER`.
+
+## Verify changes
+
+```powershell
+cd backend
+mvn test
+cd ..\frontend
+npm run build
+```
