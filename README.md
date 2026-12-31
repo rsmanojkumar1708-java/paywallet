@@ -62,14 +62,15 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=postgres"
 
 ## Deploy to Render
 
-The root `render.yaml` provisions a Docker web service and PostgreSQL database. The web service is on Render's free plan; the database uses the smallest persistent paid plan (currently about **$6/month**, subject to provider pricing changes). This avoids Render's free Postgres database, which expires after 30 days.
+The root `render.yaml` provisions a Docker web service on Render's free plan and connects it to an external PostgreSQL database. For a no-cost setup, create a free database with a PostgreSQL provider such as Neon; the Render blueprint does not create a paid database.
 
-1. Push this repository to GitHub and connect it in Render using **New → Blueprint**.
-2. Render will prompt for `GEMINI_API_KEY`; enter it in Render, not in this repository or chat. Alternatively, add an `OPENAI_API_KEY` environment variable in Render.
-3. Deploy. The app builds the React frontend into Spring Boot and serves both frontend and API on one HTTPS origin. Render provisions the database URL and a strong JWT signing secret.
-4. Share the generated `onrender.com` URL with your friends. Each friend creates an account; all accounts share the same trip data.
+1. Create a PostgreSQL database with a free provider and copy its connection details.
+2. Push this repository to GitHub and connect it in Render using **New → Blueprint**.
+3. When prompted, enter `WALLET_DB_URL` as a JDBC URL (for Neon, use `jdbc:postgresql://<host>/<database>?sslmode=require`), plus `WALLET_DB_USERNAME` and `WALLET_DB_PASSWORD` from the provider. Enter a `GEMINI_API_KEY` if you want chatbot support; otherwise leave it blank. Keep these values in the provider dashboards, not in this repository or chat. Alternatively, add an `OPENAI_API_KEY` environment variable in Render.
+4. Deploy. The app builds the React frontend into Spring Boot and serves both frontend and API on one HTTPS origin. Render generates a strong JWT signing secret.
+5. Share the generated `onrender.com` URL with your friends. Each friend creates an account; all accounts share the same trip data.
 
-Render's free web service spins down after 15 minutes without traffic and can take about a minute to wake up. For a faster, always-on experience, upgrade the web service to a paid plan. Set `GEMINI_MODEL` in Render if you want to override the model in `application.yml`.
+Render's free web service spins down after 15 minutes without traffic and can take about a minute to wake up. Free database-provider limits and retention policies apply separately. For a faster, always-on experience, upgrade the web service to a paid plan. Set `GEMINI_MODEL` in Render if you want to override the model in `application.yml`.
 
 ## API
 

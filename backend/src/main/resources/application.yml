@@ -58,7 +58,7 @@ spring:
     activate:
       on-profile: postgres
   datasource:
-    url: "jdbc:postgresql://${WALLET_DB_HOST:localhost}:${WALLET_DB_PORT:5432}/${WALLET_DB_NAME:walletdb}"
+    url: "${WALLET_DB_URL:jdbc:postgresql://${WALLET_DB_HOST:localhost}:${WALLET_DB_PORT:5432}/${WALLET_DB_NAME:walletdb}}"
     driver-class-name: org.postgresql.Driver
     username: ${WALLET_DB_USERNAME:wallet_user}
     password: ${WALLET_DB_PASSWORD:}
