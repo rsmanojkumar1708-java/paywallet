@@ -10,7 +10,15 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: postgres
-      - key: DATABASE_URL
+      - key: WALLET_DB_HOST
+        sync: false
+      - key: WALLET_DB_PORT
+        value: "5432"
+      - key: WALLET_DB_NAME
+        sync: false
+      - key: WALLET_DB_USERNAME
+        sync: false
+      - key: WALLET_DB_PASSWORD
         sync: false
       - key: APP_JWT_SECRET
         generateValue: true
